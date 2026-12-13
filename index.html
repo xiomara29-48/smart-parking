@@ -10,52 +10,59 @@ header{background:#0a2540;color:white;padding:20px}
 .espacios{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;margin:0 auto}
 .espacio{padding:18px;border-radius:10px;font-weight:bold;cursor:pointer;color:white}
 .libre{background:#00c853}.ocupado{background:#e53935}.seleccionado{background:#ff9800}
-input{padding:10px;font-size:15px;border-radius:8px;border:1px solid #ccc;margin:3px}
+input,select{padding:10px;font-size:15px;border-radius:8px;border:1px solid #ccc;margin:3px}
+.tabla{margin:0 auto;text-align:left}
 </style></head>
 <body>
 <img src="logo.png" class="banner" alt="SMART PARKING SOFTWARE">
 <header>
 <button class="boton" onclick="mostrarEspacios()">🔍 Ver Espacios Disponibles</button>
-<button class="boton" style="background:#ff9800" onclick="mostrarAdmin()">⚙️ Panel Administradora - Actualizar</button>
+<button class="boton" style="background:#ff9800" onclick="mostrarAdmin()">⚙️ Panel de Gestión</button>
 </header>
 <div class="caja" id="seccionEspacios" style="display:none">
 <h2>Espacios Disponibles - Parqueadero Central</h2>
-<p>Verde = Libre, Rojo = Ocupado. Dale clic a un verde.</p>
+<p>Verde = Libre, Rojo = Ocupado. Seleccione un espacio disponible.</p>
 <div class="espacios" id="listaEspacios"></div>
-<p id="espacioElegido"><b>Espacio elegido: Ninguno</b></p>
+<p id="espacioElegido"><b>Espacio seleccionado: Ninguno</b></p>
 </div>
 <div class="caja" id="panelAdmin" style="display:none;background:#fff3cd">
-<h2>⚙️ Panel Administradora - Aqui puedes ACTUALIZAR todo</h2>
-<p>La instructora puede probar: cambiar precio, agregar y eliminar espacios y se ve reflejado al instante.</p>
-<label>Precio por hora: $</label><input type="number" id="nuevoPrecio" value="5000">
-<button class="boton" onclick="cambiarPrecio()">Actualizar Precio</button><br><br>
+<h2>⚙️ Panel de Gestión - Configuración del Sistema</h2>
+<p>Gestión de espacios y tarifas del parqueadero.</p>
+<table class="tabla"><tr><td><b>Tarifa base fija (primeras 2 horas):</b></td><td>$ <input type="number" id="nuevoPrecio" value="5000" style="width:90px"></td></tr>
+<tr><td><b>Valor por hora adicional después de 2 horas:</b></td><td>$ <input type="number" id="valorExtra" value="2000" style="width:90px"></td></tr></table><br>
+<button class="boton" onclick="cambiarPrecio()">Actualizar Tarifas</button><br><br>
 <label>Agregar espacio No:</label><input type="text" id="nuevoEspacio" placeholder="Ej: 13">
 <button class="boton" onclick="agregarEspacio()">+ Agregar Espacio</button><br><br>
 <label>Eliminar espacio No:</label><input type="text" id="eliminarEspacio" placeholder="Ej: 3">
 <button class="boton" style="background:#e53935" onclick="eliminarEspacioFn()">Eliminar Espacio</button>
 <p id="msgAdmin" style="color:green;font-weight:bold"></p>
+<p><b>Regla de cobro actual:</b> <span id="regla">$5.000 primeras 2 horas + $2.000 por hora adicional</span></p>
 </div>
 <div class="caja">
-<h2>¿Que puedes hacer aqui?</h2>
-<p>✅ Ver espacios disponibles en tiempo real</p><p>✅ Reservar tu espacio</p><p>✅ Registrar entrada y salida</p><p>✅ Pagar facil y rapido</p>
+<h2>Servicios del Sistema</h2>
+<p>✅ Consulta de espacios disponibles en tiempo real</p><p>✅ Reserva de espacio</p><p>✅ Registro de entrada y salida</p><p>✅ Cálculo automático de tarifa</p>
 </div>
 <div class="caja">
-<h2>Reserva ahora</h2>
-<input type="text" id="placa" placeholder="Ej: ABC123"><br><br>
+<h2>Reserva y Cálculo de Tarifa</h2>
+<p><b>Tarifa:</b> $5.000 base (hasta 2 horas) + $2.000 por hora adicional</p>
+<input type="text" id="placa" placeholder="Placa Ej: ABC123"><br>
+<label>Horas de permanencia:</label>
+<select id="horas"><option value="1">1 hora</option><option value="2">2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option><option value="5">5 horas</option><option value="6">6 horas</option></select><br><br>
 <button class="boton" onclick="reservar()">Reservar Ahora</button>
-<p id="mensaje"></p><h3 id="pago"></h3>
-<button class="boton" id="btnPagar" style="display:none;background:#0a2540" onclick="pagar()">Pagar y Liberar Espacio</button>
+<p id="mensaje"></p><h3 id="pago"></h3><p id="detallePago"></p>
+<button class="boton" id="btnPagar" style="display:none;background:#0a2540" onclick="pagar()">Confirmar Pago y Liberar Espacio</button>
 </div>
 <p>Proyecto SENA - Xiomara Triviño - 2026</p>
 <script>
-let ocupados=[2,5,9]; let elegido=0; let precio=5000; let totalEspacios=12;
+let ocupados=[2,5,9]; let elegido=0; let precioBase=5000; let extra=2000; let totalEspacios=12; let totalPagar=0;
 function mostrarEspacios(){document.getElementById('seccionEspacios').style.display='block'; dibujar();}
 function dibujar(){let h=''; for(let n=1;n<=totalEspacios;n++){let c=ocupados.includes(n)?'ocupado':'libre'; let t=ocupados.includes(n)?n+' Ocupado':n+' Libre'; h+=`<div class="espacio ${c}" onclick="elegir(${n},this)">${t}</div>`;} document.getElementById('listaEspacios').innerHTML=h;}
 function mostrarAdmin(){document.getElementById('panelAdmin').style.display='block'; document.getElementById('panelAdmin').scrollIntoView({behavior:'smooth'});}
-function elegir(n,el){if(ocupados.includes(n)){alert('Ocupado, elige otro');return;} elegido=n; document.querySelectorAll('.espacio').forEach(e=>{if(!e.classList.contains('ocupado'))e.classList.remove('seleccionado')}); el.classList.add('seleccionado'); document.getElementById('espacioElegido').innerHTML='<b>Espacio elegido: '+n+'</b>';}
-function cambiarPrecio(){precio=document.getElementById('nuevoPrecio').value; document.getElementById('msgAdmin').innerHTML='✅ Precio actualizado a $'+precio+' - Ya se ve reflejado en la reserva';}
-function agregarEspacio(){totalEspacios++; dibujar(); document.getElementById('msgAdmin').innerHTML='✅ Espacio '+totalEspacios+' agregado. ¡Mira arriba, ya aparecio!'; mostrarEspacios();}
-function eliminarEspacioFn(){let num=document.getElementById('eliminarEspacio').value; if(!num){alert('Escribe el numero');return;} totalEspacios--; dibujar(); document.getElementById('msgAdmin').innerHTML='✅ Espacio '+num+' eliminado. ¡Ya se actualizo!';}
-function reservar(){let placa=document.getElementById('placa').value; if(!placa){alert('Escribe tu placa');return;} if(!elegido){alert('Elige un espacio verde');return;} document.getElementById('mensaje').innerHTML='✅ ¡Reserva exitosa! Placa '+placa.toUpperCase()+' - Espacio '+elegido; document.getElementById('pago').innerHTML='Total a pagar: $'+precio; document.getElementById('btnPagar').style.display='inline-block';}
-function pagar(){alert('✅ Pago exitoso. Espacio '+elegido+' liberado'); location.reload();}
+function elegir(n,el){if(ocupados.includes(n)){alert('Espacio ocupado, seleccione otro');return;} elegido=n; document.querySelectorAll('.espacio').forEach(e=>{if(!e.classList.contains('ocupado'))e.classList.remove('seleccionado')}); el.classList.add('seleccionado'); document.getElementById('espacioElegido').innerHTML='<b>Espacio seleccionado: '+n+'</b>';}
+function cambiarPrecio(){precioBase=parseInt(document.getElementById('nuevoPrecio').value); extra=parseInt(document.getElementById('valorExtra').value); document.getElementById('regla').innerHTML='$'+precioBase+' primeras 2 horas + $'+extra+' por hora adicional'; document.getElementById('msgAdmin').innerHTML='✅ Tarifas actualizadas correctamente';}
+function agregarEspacio(){totalEspacios++; dibujar(); document.getElementById('msgAdmin').innerHTML='✅ Espacio '+totalEspacios+' agregado al sistema'; mostrarEspacios();}
+function eliminarEspacioFn(){let num=document.getElementById('eliminarEspacio').value; if(!num){alert('Ingrese el numero');return;} totalEspacios--; dibujar(); document.getElementById('msgAdmin').innerHTML='✅ Espacio '+num+' eliminado del sistema';}
+function calcular(horas){ if(horas<=2) return precioBase; return precioBase + (horas-2)*extra; }
+function reservar(){let placa=document.getElementById('placa').value; if(!placa){alert('Ingrese la placa');return;} if(!elegido){alert('Seleccione un espacio disponible');return;} let h=parseInt(document.getElementById('horas').value); totalPagar=calcular(h); document.getElementById('mensaje').innerHTML='✅ Reserva registrada - Placa '+placa.toUpperCase()+' - Espacio '+elegido; document.getElementById('pago').innerHTML='Total a pagar: $'+totalPagar; document.getElementById('detallePago').innerHTML='Detalle: Base $'+precioBase+' (2 horas)'+(h>2?' + $'+extra+' x '+(h-2)+' hora(s) adicional(es)':'')+' = $'+totalPagar; document.getElementById('btnPagar').style.display='inline-block';}
+function pagar(){alert('✅ Pago confirmado por $'+totalPagar+'. Espacio '+elegido+' liberado.'); location.reload();}
 </script></body></html>
